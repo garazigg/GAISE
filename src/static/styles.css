@@ -164,6 +164,15 @@ footer {
   gap: 10px;
 }
 
+.spots-left {
+  background: #e8f5e9;
+  color: #2e7d32;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 13px;
+  border: 1px solid #c8e6c9;
+}
 .avatars {
   display: flex;
   align-items: center;
@@ -232,6 +241,23 @@ footer {
 
 .participant-list li:hover {
   background-color: #fafafa;
+}
+
+/* Remove button (X) next to each participant */
+.remove-btn {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: #c62828;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+
+.remove-btn:hover {
+  background: rgba(198,40,40,0.08);
 }
 
 /* toggle button */

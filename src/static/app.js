@@ -29,11 +29,17 @@ document.addEventListener("DOMContentLoaded", () => {
   async function fetchActivities() {
     try {
       const res = await fetch("/activities");
+      if (!res.ok) {
+        const txt = await res.text().catch(() => "");
+        showMessage(`Error loading activities: ${res.status} ${res.statusText}`, "error");
+        console.error("Failed to load activities:", res.status, res.statusText, txt);
+        return;
+      }
       activities = await res.json();
       renderActivities();
       populateSelect();
     } catch (err) {
-      showMessage("Error loading activities", "error");
+      showMessage(`Error loading activities: ${err.message || err}`, "error");
       console.error(err);
     }
   }
@@ -60,6 +66,16 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function renderActivities() {
+    // preserve which lists are currently expanded so we can keep them open
+    const expandedSet = new Set();
+    activitiesListEl.querySelectorAll(".activity-card").forEach((card) => {
+      const title = card.querySelector("h4")?.textContent;
+      const toggle = card.querySelector(".toggle-btn");
+      if (title && toggle && toggle.getAttribute("aria-expanded") === "true") {
+        expandedSet.add(title);
+      }
+    });
+
     activitiesListEl.innerHTML = "";
     Object.entries(activities).forEach(([name, data]) => {
       const card = document.createElement("div");
@@ -107,14 +123,22 @@ document.addEventListener("DOMContentLoaded", () => {
       count.className = "participants-count";
       count.textContent = `${total} ${total === 1 ? "participant" : "participants"}`;
 
+      // spots left
+      const spotsLeft = Math.max(0, (data.max_participants || 0) - total);
+      const spotsEl = document.createElement("div");
+      spotsEl.className = "spots-left";
+      spotsEl.textContent = `${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left`;
+
       info.appendChild(avatars);
       info.appendChild(count);
+      info.appendChild(spotsEl);
 
-      // toggle button
+      // toggle button (respect previous expanded state)
       const toggle = document.createElement("button");
       toggle.className = "toggle-btn";
-      toggle.setAttribute("aria-expanded", "false");
-      toggle.innerHTML = `Show list <span class="caret">▾</span>`;
+      const initiallyExpanded = expandedSet.has(name);
+      toggle.setAttribute("aria-expanded", String(Boolean(initiallyExpanded)));
+      toggle.innerHTML = `${initiallyExpanded ? "Hide list " : "Show list "}<span class="caret">▾</span>`;
 
       header.appendChild(info);
       header.appendChild(toggle);
@@ -122,14 +146,47 @@ document.addEventListener("DOMContentLoaded", () => {
       // full participant list
       const list = document.createElement("ul");
       list.className = "participant-list";
+      if (initiallyExpanded) list.classList.add("expanded");
+
       data.participants.forEach((email) => {
         const li = document.createElement("li");
         const av = createAvatar(email);
         const span = document.createElement("span");
         span.textContent = email;
         span.style.fontSize = "14px";
+
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "remove-btn";
+        removeBtn.setAttribute("aria-label", `Remove ${email} from ${name}`);
+        removeBtn.textContent = "✕";
+        removeBtn.addEventListener("click", async () => {
+          try {
+            const encoded = encodeURIComponent(name);
+            const res = await fetch(`/activities/${encoded}/remove?email=${encodeURIComponent(email)}`, {
+              method: "DELETE",
+            });
+            if (!res.ok) {
+              const err = await res.json().catch(() => null);
+              showMessage(err?.detail || "Remove failed", "error");
+              return;
+            }
+            const body = await res.json();
+            showMessage(body.message || "Removed!", "success");
+
+            // Update local model and re-render
+            const idx = activities[name].participants.indexOf(email);
+            if (idx !== -1) activities[name].participants.splice(idx, 1);
+            renderActivities();
+            populateSelect();
+          } catch (err) {
+            showMessage("Network error during removal", "error");
+            console.error(err);
+          }
+        });
+
         li.appendChild(av);
         li.appendChild(span);
+        li.appendChild(removeBtn);
         list.appendChild(li);
       });
 
@@ -171,6 +228,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     try {
+      // client-side capacity check (server enforces too)
+      if (activities[activity] && activities[activity].participants.length >= activities[activity].max_participants) {
+        showMessage("Activity is full", "error");
+        return;
+      }
+
       const encoded = encodeURIComponent(activity);
       const res = await fetch(`/activities/${encoded}/signup?email=${encodeURIComponent(email)}`, {
         method: "POST",
