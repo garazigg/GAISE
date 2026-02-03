@@ -63,6 +63,7 @@ section h3 {
   border: 1px solid #ddd;
   border-radius: 5px;
   background-color: #f9f9f9;
+  position: relative;
 }
 
 .activity-card h4 {
@@ -141,4 +142,122 @@ footer {
   margin-top: 30px;
   padding: 20px;
   color: #666;
+}
+
+/* Participants section */
+.participants {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.participants-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.participants-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6a8cff, #8ad4ff);
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  border: 2px solid rgba(255,255,255,0.2);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+}
+
+.avatar.small {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+
+.more-badge {
+  min-width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f1f1f1;
+  color: #333;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  border: 1px solid #e0e0e0;
+}
+
+/* Participant list (collapsible) */
+.participant-list {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 300ms ease;
+  padding-left: 0;
+  list-style: none;
+  margin: 0;
+  border-top: 1px dashed #eee;
+}
+
+.participant-list.expanded {
+  padding-top: 8px;
+  max-height: 600px; /* enough to accommodate items; transitions to this height */
+}
+
+.participant-list li {
+  padding: 8px 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 6px;
+  transition: background-color 150ms;
+}
+
+.participant-list li:hover {
+  background-color: #fafafa;
+}
+
+/* toggle button */
+.toggle-btn {
+  border: none;
+  background: transparent;
+  color: #1a237e;
+  cursor: pointer;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toggle-btn .caret {
+  transition: transform 200ms ease;
+}
+
+.toggle-btn[aria-expanded="true"] .caret {
+  transform: rotate(180deg);
+}
+
+/* smaller screens tweak */
+@media (max-width: 480px) {
+  .avatars {
+    gap: 4px;
+  }
+  .avatar { width: 32px; height: 32px; font-size: 13px; }
 }
